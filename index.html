@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ThinkRL | Cloud Services</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --brand-mint: #00D29F;
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        body {
+            font-family: var(--font-main);
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #1E293B; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--brand-mint); }
+
+        /* Animations */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .animate-fade-up { animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+        .animate-fade-in { animation: fadeIn 0.4s ease forwards; }
+        .animate-slide-in { animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        .stagger-1 { animation-delay: 50ms; }
+        .stagger-2 { animation-delay: 100ms; }
+        .stagger-3 { animation-delay: 150ms; }
+        .stagger-4 { animation-delay: 200ms; }
+
+        /* Utilities */
+        .glass-panel { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+        .hover-lift { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease; }
+        .hover-lift:hover { transform: translateY(-4px); }
+        canvas { user-select: none; }
+
+        /* View Transitions */
+        .view-section { display: none; opacity: 0; transition: opacity 0.3s ease; }
+        .view-section.active { display: block; opacity: 1; animation: fadeUp 0.5s ease forwards; }
+
+        /* Modal Transitions */
+        .modal-overlay { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-content { transform: scale(0.95) translateY(10px); opacity: 0; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        .modal-overlay.active .modal-content { transform: scale(1) translateY(0); opacity: 1; }
+
+        /* Docs Sidebar Accordion */
+        .docs-group-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
+        .docs-group.open .docs-group-content { max-height: 500px; }
+        .docs-group.open .docs-chevron { transform: rotate(180deg); }
+
+        /* Custom Toast */
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast-message { pointer-events: auto; background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-color); padding: 12px 16px; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); display: flex; items-center gap: 12px; font-size: 14px; transform: translateX(100%); opacity: 0; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        .toast-message.show { transform: translateX(0); opacity: 1; }
+        
+        .dark .toast-message { background: #11161E; border-color: #1E2633; color: white; }
+        .light .toast-message { background: white; border-color: #E2E8F0; color: #0f172a; }
+    </style>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { bg: '#0A0F15', surface: '#11161E', border: '#1E2633', hover: '#181F2A' },
+                        light: { bg: '#F8FAFC', surface: '#FFFFFF', border: '#E2E8F0', hover: '#F1F5F9' },
+                        brand: { mint: '#00D29F', mintDark: '#00A87E', mintGhost: 'rgba(0, 210, 159, 0.1)', purple: '#9D4EDD', orange: '#FF7A00', blue: '#00A3FF' }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-light-bg text-slate-800 dark:bg-dark-bg dark:text-slate-200 h-screen overflow-hidden flex flex-col md:flex-row selection:bg-brand-mint selection:text-white">
+
+    <!-- MOBILE HEADER -->
+    <div class="md:hidden flex items-center justify-between p-4 bg-light-surface dark:bg-dark-surface border-b border-light-border dark:border-dark-border z-30 relative">
+        <div class="flex items-center">
+            <div class="w-8 h-8 rounded-lg bg-brand-mintGhost flex items-center justify-center mr-3 text-brand-mint">
+                <i data-lucide="brain" class="w-5 h-5"></i>
+            </div>
+            <h1 class="font-bold text-lg leading-tight text-slate-900 dark:text-white">ThinkRL</h1>
+        </div>
+        <div class="flex items-center space-x-2">
+            <button onclick="toggleTheme()" class="p-2 text-slate-400 hover:text-brand-mint rounded-lg">
+                <i data-lucide="sun" class="w-5 h-5 theme-icon-mobile"></i>
+            </button>
+            <button onclick="toggleMobileMenu()" class="p-2 text-slate-400 hover:text-brand-mint rounded-lg">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- MOBILE OVERLAY -->
+    <div id="mobile-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden md:hidden opacity-0 transition-opacity duration-300"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 w-64 bg-light-surface dark:bg-dark-surface border-r border-light-border dark:border-dark-border flex flex-col justify-between z-50 transition-transform duration-300 ease-in-out h-full shadow-2xl md:shadow-none">
+        <div class="flex-1 overflow-y-auto overflow-x-hidden">
+            <div class="h-20 hidden md:flex items-center px-6">
+                <div class="w-8 h-8 rounded-lg bg-brand-mintGhost flex items-center justify-center mr-3 text-brand-mint">
+                    <i data-lucide="brain" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight text-slate-900 dark:text-white">ThinkRL</h1>
+                    <p class="text-[10px] font-semibold tracking-widest text-brand-mint uppercase">Cloud</p>
+                </div>
+            </div>
+            
+            <!-- Mobile Sidebar Header Close -->
+            <div class="md:hidden flex items-center justify-between p-4 border-b border-light-border dark:border-dark-border mb-4">
+                <span class="font-bold text-slate-900 dark:text-white">Menu</span>
+                <button onclick="toggleMobileMenu()" class="text-slate-400 hover:text-brand-mint p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <nav class="px-3 space-y-1 mt-2" id="sidebar-nav">
+                <button onclick="switchView('dashboard')" data-target="dashboard" class="nav-btn active w-full flex items-center px-3 py-2.5 rounded-lg bg-brand-mintGhost text-brand-mint font-medium text-sm border border-brand-mint/20 transition-all">
+                    <i data-lucide="layout-grid" class="w-4 h-4 mr-3"></i> Dashboard
+                </button>
+                <button onclick="switchView('jobs')" data-target="jobs" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-light-hover dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white font-medium text-sm transition-all group">
+                    <i data-lucide="play" class="w-4 h-4 mr-3 group-hover:text-brand-mint transition-colors"></i> Training Jobs
+                </button>
+                <button onclick="switchView('models')" data-target="models" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-light-hover dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white font-medium text-sm transition-all group">
+                    <i data-lucide="box" class="w-4 h-4 mr-3 group-hover:text-brand-purple transition-colors"></i> Model Registry
+                </button>
+                <button onclick="switchView('datasets')" data-target="datasets" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-light-hover dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white font-medium text-sm transition-all group">
+                    <i data-lucide="database" class="w-4 h-4 mr-3 group-hover:text-brand-blue transition-colors"></i> Datasets
+                </button>
+                <button onclick="switchView('billing')" data-target="billing" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-light-hover dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white font-medium text-sm transition-all group">
+                    <i data-lucide="credit-card" class="w-4 h-4 mr-3 group-hover:text-brand-orange transition-colors"></i> Billing
+                </button>
+                <button onclick="switchView('docs')" data-target="docs" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-light-hover dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white font-medium text-sm transition-all group">
+                    <i data-lucide="book-open" class="w-4 h-4 mr-3 group-hover:text-brand-mint transition-colors"></i> Documentation
+                </button>
+                
+                <div class="pt-4 mt-4 border-t border-light-border dark:border-dark-border"></div>
+                
+                <button onclick="switchView('settings')" data-target="settings" class="nav-btn w-full flex items-center px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-light-hover dark:hover:bg-dark-hover hover:text-slate-900 dark:hover:text-white font-medium text-sm transition-all group">
+                    <i data-lucide="settings" class="w-4 h-4 mr-3 transition-colors"></i> Settings
+                </button>
+            </nav>
+        </div>
+
+        <div class="p-4 bg-light-surface dark:bg-dark-surface z-10">
+            <div class="relative overflow-hidden rounded-xl border border-light-border dark:border-dark-border bg-gradient-to-br from-light-surface to-light-bg dark:from-dark-surface dark:to-dark-bg p-4 mb-4 hover:border-brand-mint/50 transition-colors group">
+                <div class="absolute -top-10 -right-10 w-24 h-24 bg-brand-mint/20 rounded-full blur-2xl group-hover:bg-brand-mint/30 transition-colors"></div>
+                <h4 class="flex items-center font-semibold text-sm text-slate-900 dark:text-white mb-1 z-10 relative">
+                    <i data-lucide="sparkles" class="w-4 h-4 mr-1.5 text-brand-mint"></i> Pro Plan
+                </h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-3 z-10 relative leading-snug">Unlock unlimited GPU hours and priority queue access.</p>
+                <button onclick="openModal('upgrade-modal')" class="w-full py-2 bg-brand-mint hover:bg-brand-mintDark text-white dark:text-dark-bg text-xs font-bold rounded-lg transition-transform active:scale-95 shadow-[0_0_15px_rgba(0,210,159,0.3)]">Upgrade Now</button>
+            </div>
+
+            <button onclick="switchView('settings')" class="w-full flex items-center hover:bg-light-hover dark:hover:bg-dark-hover p-2 -mx-2 rounded-lg transition-colors text-left">
+                <div class="w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold text-sm mr-3 border border-light-border dark:border-dark-border">DU</div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">Demo User</p>
+                    <p class="text-[10px] text-slate-500 truncate">demo@thinkrl.ai</p>
+                </div>
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 flex flex-col min-w-0 bg-light-bg dark:bg-dark-bg relative transition-colors duration-300 h-full">
+        <!-- Ambient Backgrounds -->
+        <div class="absolute top-0 left-1/4 w-96 h-96 bg-brand-mint/5 dark:bg-brand-mint/10 rounded-full blur-3xl pointer-events-none z-0"></div>
+        <div class="absolute bottom-0 right-0 w-[500px] h-[500px] bg-brand-blue/5 dark:bg-brand-blue/10 rounded-full blur-3xl pointer-events-none z-0"></div>
+
+        <!-- DESKTOP HEADER -->
+        <header class="hidden md:flex h-20 items-center justify-between px-8 border-b border-light-border dark:border-dark-border bg-light-surface/80 dark:bg-dark-surface/80 glass-panel z-10 relative">
+            <div class="relative w-96 group">
+                <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none"><i data-lucide="search" class="w-4 h-4 text-slate-400 group-focus-within:text-brand-mint transition-colors"></i></div>
+                <input type="text" class="block w-full pl-10 pr-12 py-2.5 rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:ring-1 focus:ring-brand-mint focus:border-brand-mint transition-all" placeholder="Search jobs, models, datasets...">
+                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none"><span class="text-[10px] text-slate-400 font-mono border border-light-border dark:border-dark-border rounded px-1.5 py-0.5 bg-light-surface dark:bg-dark-surface">⌘ K</span></div>
+            </div>
+
+            <div class="flex items-center space-x-4">
+                <span class="flex items-center px-3 py-1.5 rounded-full border border-brand-mint/20 bg-brand-mint/10 text-brand-mint text-xs font-medium">
+                    <div class="w-1.5 h-1.5 rounded-full bg-brand-mint mr-2 animate-pulse"></div> Healthy
+                </span>
+                <span class="flex items-center px-3 py-1.5 rounded-full border border-brand-blue/20 bg-brand-blue/10 text-brand-blue text-xs font-medium">
+                    us-east-1
+                </span>
+                <div class="w-px h-6 bg-light-border dark:bg-dark-border mx-2"></div>
+                <button onclick="toggleTheme()" class="text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-2 rounded-lg hover:bg-light-hover dark:hover:bg-dark-hover">
+                    <i data-lucide="sun" class="w-5 h-5 theme-icon-desktop"></i>
+                </button>
+                <button onclick="showToast('No new notifications', 'info')" class="relative text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors p-2 rounded-lg hover:bg-light-hover dark:hover:bg-dark-hover">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-brand-mint ring-2 ring-light-surface dark:ring-dark-surface"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- DYNAMIC VIEWS CONTAINER -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 relative z-10 scroll-smooth" id="main-scroll-area">
+            
+            <!-- VIEW: DASHBOARD -->
+            <div id="view-dashboard" class="view-section active max-w-[1600px] mx-auto space-y-6 md:space-y-8">
+                <div class="animate-fade-up">
+                    <h2 class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight mb-1">Welcome back, <span class="text-brand-mint">Demo User</span></h2>
+                    <p class="text-slate-500 dark:text-slate-400 text-sm">Here's what's happening across your ThinkRL infrastructure.</p>
+                </div>
+
+                <!-- Action Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+                    <div onclick="openModal('create-job-modal')" class="animate-fade-up stagger-1 group relative overflow-hidden rounded-2xl border border-light-border dark:border-dark-border bg-gradient-to-br from-brand-mint/5 to-transparent dark:from-brand-mint/10 dark:to-transparent bg-light-surface dark:bg-dark-surface p-6 hover-lift cursor-pointer">
+                        <div class="w-10 h-10 rounded-xl bg-brand-mint flex items-center justify-center text-white mb-4 shadow-lg shadow-brand-mint/30"><i data-lucide="play" class="w-5 h-5 ml-0.5"></i></div>
+                        <h3 class="font-bold text-slate-900 dark:text-white mb-1">Create Job</h3>
+                        <p class="text-xs text-slate-500">Launch a new RL training run</p>
+                    </div>
+                    <div onclick="switchView('models')" class="animate-fade-up stagger-2 group relative overflow-hidden rounded-2xl border border-light-border dark:border-dark-border bg-gradient-to-br from-brand-purple/5 to-transparent dark:from-brand-purple/10 dark:to-transparent bg-light-surface dark:bg-dark-surface p-6 hover-lift cursor-pointer">
+                        <div class="w-10 h-10 rounded-xl bg-brand-purple flex items-center justify-center text-white mb-4 shadow-lg shadow-brand-purple/30"><i data-lucide="brain-circuit" class="w-5 h-5"></i></div>
+                        <h3 class="font-bold text-slate-900 dark:text-white mb-1">Manage Models</h3>
+                        <p class="text-xs text-slate-500">Deploy & version models</p>
+                    </div>
+                    <div onclick="switchView('jobs')" class="animate-fade-up stagger-3 group relative overflow-hidden rounded-2xl border border-light-border dark:border-dark-border bg-gradient-to-br from-brand-orange/5 to-transparent dark:from-brand-orange/10 dark:to-transparent bg-light-surface dark:bg-dark-surface p-6 hover-lift cursor-pointer">
+                        <div class="w-10 h-10 rounded-xl bg-brand-orange flex items-center justify-center text-white mb-4 shadow-lg shadow-brand-orange/30"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+                        <h3 class="font-bold text-slate-900 dark:text-white mb-1">View Logs</h3>
+                        <p class="text-xs text-slate-500">Real-time job monitoring</p>
+                    </div>
+                    <div onclick="openModal('upload-modal')" class="animate-fade-up stagger-4 group relative overflow-hidden rounded-2xl border border-light-border dark:border-dark-border bg-gradient-to-br from-brand-blue/5 to-transparent dark:from-brand-blue/10 dark:to-transparent bg-light-surface dark:bg-dark-surface p-6 hover-lift cursor-pointer">
+                        <div class="w-10 h-10 rounded-xl bg-brand-blue flex items-center justify-center text-white mb-4 shadow-lg shadow-brand-blue/30"><i data-lucide="plus" class="w-5 h-5"></i></div>
+                        <h3 class="font-bold text-slate-900 dark:text-white mb-1">Upload Dataset</h3>
+                        <p class="text-xs text-slate-500">Add training data</p>
+                    </div>
+                </div>
+
+                <!-- Stats Row -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5 animate-fade-up stagger-2">
+                    <div class="rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-5 flex justify-between items-center">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Active Jobs</p>
+                            <h4 class="text-3xl font-bold text-slate-900 dark:text-white">7</h4>
+                            <p class="text-xs text-brand-mint mt-2 flex items-center"><i data-lucide="arrow-up" class="w-3 h-3 mr-1"></i> +3 from yesterday</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-full bg-light-bg dark:bg-dark-bg flex items-center justify-center text-slate-400 border border-light-border dark:border-dark-border"><i data-lucide="activity" class="w-5 h-5"></i></div>
+                    </div>
+                    <div class="rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-5 flex justify-between items-center">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">GPU Usage</p>
+                            <h4 class="text-3xl font-bold text-slate-900 dark:text-white">76%</h4>
+                            <p class="text-xs text-slate-500 mt-2">4x A100 allocated</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-full bg-brand-mint/10 flex items-center justify-center text-brand-mint border border-brand-mint/20"><i data-lucide="cpu" class="w-5 h-5"></i></div>
+                    </div>
+                    <div class="rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-5 flex justify-between items-center">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Avg Queue Time</p>
+                            <h4 class="text-3xl font-bold text-slate-900 dark:text-white">~4m</h4>
+                            <p class="text-xs text-brand-mint mt-2 flex items-center"><i data-lucide="arrow-down" class="w-3 h-3 mr-1"></i> -12% improvement</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-full bg-light-bg dark:bg-dark-bg flex items-center justify-center text-slate-400 border border-light-border dark:border-dark-border"><i data-lucide="clock" class="w-5 h-5"></i></div>
+                    </div>
+                </div>
+
+                <!-- Chart and Health Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-up stagger-3">
+                    <div class="lg:col-span-2 rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-4 md:p-6">
+                        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-6 gap-4">
+                            <div>
+                                <h3 class="font-bold text-lg text-slate-900 dark:text-white">Resource Utilization</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Real-time compute usage across your cluster</p>
+                                <div class="flex flex-wrap space-x-4 md:space-x-5 mt-3 text-xs font-medium">
+                                    <div class="flex items-center"><div class="w-2.5 h-2.5 rounded-full bg-brand-mint mr-2"></div><span class="text-slate-500">GPU</span><span class="ml-1.5 text-slate-900 dark:text-white font-bold">76%</span></div>
+                                    <div class="flex items-center"><div class="w-2.5 h-2.5 rounded-full bg-brand-purple mr-2"></div><span class="text-slate-500">CPU</span><span class="ml-1.5 text-slate-900 dark:text-white font-bold">55%</span></div>
+                                    <div class="flex items-center"><div class="w-2.5 h-2.5 rounded-full bg-brand-blue mr-2"></div><span class="text-slate-500">Memory</span><span class="ml-1.5 text-slate-900 dark:text-white font-bold">68%</span></div>
+                                </div>
+                            </div>
+                            <div class="flex bg-light-bg dark:bg-dark-bg rounded-lg border border-light-border dark:border-dark-border p-1 self-start" id="chart-filters">
+                                <button class="filter-btn px-2 md:px-3 py-1 text-xs font-medium rounded-md text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors" data-time="1h" onclick="updateChart('1h')">1h</button>
+                                <button class="filter-btn px-2 md:px-3 py-1 text-xs font-medium rounded-md bg-brand-mint text-white dark:text-dark-bg shadow-sm" data-time="24h" onclick="updateChart('24h')">24h</button>
+                                <button class="filter-btn px-2 md:px-3 py-1 text-xs font-medium rounded-md text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors" data-time="7d" onclick="updateChart('7d')">7d</button>
+                            </div>
+                        </div>
+                        <div class="h-64 w-full relative"><canvas id="resourceChart"></canvas></div>
+                    </div>
+
+                    <div class="rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-4 md:p-6 flex flex-col">
+                        <h3 class="font-bold text-lg text-slate-900 dark:text-white flex items-center mb-6"><i data-lucide="server" class="w-5 h-5 mr-2 text-slate-400"></i> System Health</h3>
+                        <div class="space-y-4 flex-1">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-slate-600 dark:text-slate-300 flex items-center"><div class="w-2 h-2 rounded-full bg-brand-mint mr-2"></div> API Gateway</span>
+                                <span class="text-xs text-slate-500">12ms <span class="text-brand-mint ml-1">Operational</span></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-slate-600 dark:text-slate-300 flex items-center"><div class="w-2 h-2 rounded-full bg-brand-mint mr-2"></div> Training Cluster</span>
+                                <span class="text-xs text-slate-500">45ms <span class="text-brand-mint ml-1">Operational</span></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-slate-600 dark:text-slate-300 flex items-center"><div class="w-2 h-2 rounded-full bg-brand-mint mr-2"></div> Model Registry</span>
+                                <span class="text-xs text-slate-500">23ms <span class="text-brand-mint ml-1">Operational</span></span>
+                            </div>
+                            <div class="flex justify-between items-center p-2 rounded bg-brand-orange/5 border border-brand-orange/10 -mx-2">
+                                <span class="text-sm text-slate-900 dark:text-white font-medium flex items-center"><div class="w-2 h-2 rounded-full bg-brand-orange mr-2 animate-pulse"></div> Object Storage</span>
+                                <span class="text-xs text-slate-500">186ms <span class="text-brand-orange ml-1 font-semibold">Degraded</span></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-slate-600 dark:text-slate-300 flex items-center"><div class="w-2 h-2 rounded-full bg-brand-mint mr-2"></div> Inference Engine</span>
+                                <span class="text-xs text-slate-500">8ms <span class="text-brand-mint ml-1">Operational</span></span>
+                            </div>
+                        </div>
+                        <div class="mt-6 pt-4 border-t border-light-border dark:border-dark-border flex justify-between items-center">
+                            <span class="text-xs text-slate-500">Overall Uptime</span>
+                            <span class="text-sm font-bold text-brand-mint">99.97%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: TRAINING JOBS -->
+            <div id="view-jobs" class="view-section max-w-[1600px] mx-auto space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">Training Jobs</h2>
+                        <p class="text-slate-500 text-sm mt-1">Manage and monitor your active and historical runs.</p>
+                    </div>
+                    <button onclick="openModal('create-job-modal')" class="flex items-center justify-center px-4 py-2 bg-brand-mint hover:bg-brand-mintDark text-white dark:text-dark-bg text-sm font-bold rounded-lg transition-transform active:scale-95">
+                        <i data-lucide="plus" class="w-4 h-4 mr-2"></i> New Job
+                    </button>
+                </div>
+
+                <div class="rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-hidden">
+                    <div class="p-4 border-b border-light-border dark:border-dark-border flex flex-col sm:flex-row gap-4">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i>
+                            <input type="text" placeholder="Search jobs..." class="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg pl-9 pr-4 py-2 text-sm focus:border-brand-mint outline-none text-slate-900 dark:text-white">
+                        </div>
+                        <select class="bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-4 py-2 text-sm outline-none text-slate-700 dark:text-slate-300">
+                            <option>All Statuses</option><option>Running</option><option>Completed</option><option>Failed</option><option>Queued</option>
+                        </select>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[800px]">
+                            <thead>
+                                <tr class="text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-light-border dark:border-dark-border bg-light-bg/50 dark:bg-dark-bg/50">
+                                    <th class="px-6 py-4">Job Name</th><th class="px-6 py-4">Status</th><th class="px-6 py-4">Compute</th><th class="px-6 py-4">Progress</th><th class="px-6 py-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm">
+                                <tr class="border-b border-light-border dark:border-dark-border hover:bg-light-hover dark:hover:bg-dark-hover transition-colors group">
+                                    <td class="px-6 py-4"><div class="font-bold text-slate-900 dark:text-white">PPO CartPole v3</div><div class="text-[11px] text-slate-500 font-mono">run-7b8x92</div></td>
+                                    <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-1 rounded text-[10px] font-bold bg-brand-mint/10 text-brand-mint border border-brand-mint/20"><span class="w-1.5 h-1.5 rounded-full bg-brand-mint mr-1.5 animate-pulse"></span> Running</span></td>
+                                    <td class="px-6 py-4 text-slate-600 dark:text-slate-300 text-xs">A100 (80GB)</td>
+                                    <td class="px-6 py-4"><div class="flex items-center"><div class="w-24 md:w-32 bg-light-border dark:bg-dark-border rounded-full h-1.5 mr-3"><div class="bg-brand-mint h-1.5 rounded-full w-[67%]"></div></div><span class="text-[10px] text-slate-500">67%</span></div></td>
+                                    <td class="px-6 py-4 text-right"><button onclick="showToast('Viewing logs...', 'info')" class="text-slate-400 hover:text-brand-mint p-1"><i data-lucide="terminal" class="w-4 h-4"></i></button><button onclick="showToast('Job stopped', 'error')" class="text-slate-400 hover:text-red-500 p-1 ml-2"><i data-lucide="square" class="w-4 h-4"></i></button></td>
+                                </tr>
+                                <tr class="border-b border-light-border dark:border-dark-border hover:bg-light-hover dark:hover:bg-dark-hover transition-colors group">
+                                    <td class="px-6 py-4"><div class="font-bold text-slate-900 dark:text-white">SAC Humanoid Beta</div><div class="text-[11px] text-slate-500 font-mono">run-3c4d5e</div></td>
+                                    <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-1 rounded text-[10px] font-bold bg-brand-orange/10 text-brand-orange border border-brand-orange/20"><i data-lucide="clock" class="w-3 h-3 mr-1"></i> Queued</span></td>
+                                    <td class="px-6 py-4 text-slate-600 dark:text-slate-300 text-xs">4x H100</td>
+                                    <td class="px-6 py-4"><span class="text-[10px] text-slate-500 italic">Waiting for resources...</span></td>
+                                    <td class="px-6 py-4 text-right"><button onclick="showToast('Cancelled queued job', 'info')" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="trash" class="w-4 h-4"></i></button></td>
+                                </tr>
+                                <tr class="border-b border-light-border dark:border-dark-border hover:bg-light-hover dark:hover:bg-dark-hover transition-colors group">
+                                    <td class="px-6 py-4"><div class="font-bold text-slate-900 dark:text-white">DQN Atari Breakout</div><div class="text-[11px] text-slate-500 font-mono">run-9f1a2b</div></td>
+                                    <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-1 rounded text-[10px] font-bold bg-slate-500/10 text-slate-500 border border-slate-500/20"><i data-lucide="check-circle" class="w-3 h-3 mr-1"></i> Completed</span></td>
+                                    <td class="px-6 py-4 text-slate-600 dark:text-slate-300 text-xs">V100 (32GB)</td>
+                                    <td class="px-6 py-4"><div class="flex items-center"><div class="w-24 md:w-32 bg-light-border dark:bg-dark-border rounded-full h-1.5 mr-3"><div class="bg-slate-500 h-1.5 rounded-full w-full"></div></div><span class="text-[10px] text-slate-500">100%</span></div></td>
+                                    <td class="px-6 py-4 text-right">
+                                        <button onclick="switchView('models')" class="text-slate-400 hover:text-brand-purple p-1" title="Register Model"><i data-lucide="box" class="w-4 h-4"></i></button>
+                                        <button onclick="showToast('Downloading metrics...', 'success')" class="text-slate-400 hover:text-brand-blue p-1 ml-2" title="Download Results"><i data-lucide="download" class="w-4 h-4"></i></button>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-light-border dark:border-dark-border hover:bg-light-hover dark:hover:bg-dark-hover transition-colors group">
+                                    <td class="px-6 py-4"><div class="font-bold text-slate-900 dark:text-white">Multi-Agent Grid</div><div class="text-[11px] text-slate-500 font-mono">run-5e6f7g</div></td>
+                                    <td class="px-6 py-4"><span class="inline-flex items-center px-2 py-1 rounded text-[10px] font-bold bg-red-500/10 text-red-500 border border-red-500/20"><i data-lucide="alert-circle" class="w-3 h-3 mr-1"></i> Failed</span></td>
+                                    <td class="px-6 py-4 text-slate-600 dark:text-slate-300 text-xs">8x A100</td>
+                                    <td class="px-6 py-4"><div class="flex items-center"><div class="w-24 md:w-32 bg-light-border dark:bg-dark-border rounded-full h-1.5 mr-3"><div class="bg-red-500 h-1.5 rounded-full w-[23%]"></div></div><span class="text-[10px] text-slate-500">23%</span></div></td>
+                                    <td class="px-6 py-4 text-right"><button onclick="showToast('Viewing crash logs...', 'error')" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="file-warning" class="w-4 h-4"></i></button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: MODEL REGISTRY -->
+            <div id="view-models" class="view-section max-w-[1600px] mx-auto space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">Model Registry</h2>
+                        <p class="text-slate-500 text-sm mt-1">Deploy, version, and evaluate your trained policies.</p>
+                    </div>
+                    <button class="flex items-center justify-center px-4 py-2 bg-brand-purple hover:bg-[#8e44c7] text-white text-sm font-bold rounded-lg transition-transform active:scale-95" onclick="showToast('Opening import dialogue', 'info')">
+                        <i data-lucide="import" class="w-4 h-4 mr-2"></i> Import Model
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Model Card 1 -->
+                    <div class="rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col hover-lift">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-brand-purple/10 flex items-center justify-center text-brand-purple border border-brand-purple/20">
+                                <i data-lucide="brain-circuit" class="w-6 h-6"></i>
+                            </div>
+                            <span class="px-2.5 py-1 bg-brand-mint/10 text-brand-mint text-[10px] font-bold rounded-md border border-brand-mint/20">Production</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-900 dark:text-white">PPO_Navigation_v4</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Optimized policy for robotic pathfinding in dynamic environments.</p>
+                        <div class="flex items-center text-[11px] text-slate-400 space-x-3 mb-6">
+                            <span class="flex items-center"><i data-lucide="tag" class="w-3 h-3 mr-1"></i> v4.2.1</span>
+                            <span class="flex items-center"><i data-lucide="clock" class="w-3 h-3 mr-1"></i> 2d ago</span>
+                            <span class="flex items-center"><i data-lucide="download-cloud" class="w-3 h-3 mr-1"></i> 1.2M req</span>
+                        </div>
+                        <div class="mt-auto grid grid-cols-2 gap-3">
+                            <button onclick="showToast('Endpoint URL copied to clipboard', 'success')" class="py-2 px-3 border border-light-border dark:border-dark-border rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-light-hover dark:hover:bg-dark-hover transition-colors flex justify-center items-center">
+                                <i data-lucide="link" class="w-3 h-3 mr-1.5"></i> API URL
+                            </button>
+                            <button onclick="showToast('Redeploying model...', 'info')" class="py-2 px-3 bg-brand-purple/10 text-brand-purple border border-brand-purple/20 rounded-lg text-xs font-semibold hover:bg-brand-purple hover:text-white transition-colors flex justify-center items-center">
+                                <i data-lucide="rocket" class="w-3 h-3 mr-1.5"></i> Deploy
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Model Card 2 -->
+                    <div class="rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 flex flex-col hover-lift">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-brand-blue/10 flex items-center justify-center text-brand-blue border border-brand-blue/20">
+                                <i data-lucide="cpu" class="w-6 h-6"></i>
+                            </div>
+                            <span class="px-2.5 py-1 bg-brand-blue/10 text-brand-blue text-[10px] font-bold rounded-md border border-brand-blue/20">Staging</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-900 dark:text-white">SAC_BipedalWalker</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Continuous control policy for bipedal locomotion. Currently under evaluation.</p>
+                        <div class="flex items-center text-[11px] text-slate-400 space-x-3 mb-6">
+                            <span class="flex items-center"><i data-lucide="tag" class="w-3 h-3 mr-1"></i> v1.0.0-rc</span>
+                            <span class="flex items-center"><i data-lucide="clock" class="w-3 h-3 mr-1"></i> 5h ago</span>
+                            <span class="flex items-center"><i data-lucide="activity" class="w-3 h-3 mr-1"></i> Eval: 245</span>
+                        </div>
+                        <div class="mt-auto grid grid-cols-2 gap-3">
+                            <button class="py-2 px-3 border border-light-border dark:border-dark-border rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-light-hover dark:hover:bg-dark-hover transition-colors flex justify-center items-center">
+                                <i data-lucide="bar-chart-2" class="w-3 h-3 mr-1.5"></i> Metrics
+                            </button>
+                            <button class="py-2 px-3 bg-brand-blue/10 text-brand-blue border border-brand-blue/20 rounded-lg text-xs font-semibold hover:bg-brand-blue hover:text-white transition-colors flex justify-center items-center" onclick="showToast('Promoting to Production...', 'success')">
+                                <i data-lucide="arrow-up-circle" class="w-3 h-3 mr-1.5"></i> Promote
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: DATASETS -->
+            <div id="view-datasets" class="view-section max-w-[1600px] mx-auto space-y-6">
+                 <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">Datasets</h2>
+                        <p class="text-slate-500 text-sm mt-1">Manage offline RL datasets and environments.</p>
+                    </div>
+                    <button onclick="openModal('upload-modal')" class="flex items-center justify-center px-4 py-2 bg-brand-blue hover:bg-[#008fdf] text-white text-sm font-bold rounded-lg transition-transform active:scale-95">
+                        <i data-lucide="upload-cloud" class="w-4 h-4 mr-2"></i> Upload Data
+                    </button>
+                </div>
+                
+                <div class="rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-hidden p-8 text-center">
+                    <div class="w-16 h-16 bg-brand-blue/10 text-brand-blue rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="database" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">No Datasets Found</h3>
+                    <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">Upload an offline RL dataset (HDF5 or Zarr format) or connect to an S3 bucket to get started.</p>
+                    <button onclick="openModal('upload-modal')" class="px-6 py-2 border border-light-border dark:border-dark-border rounded-lg font-semibold text-sm hover:bg-light-hover dark:hover:bg-dark-hover transition-colors">
+                        Add your first dataset
+                    </button>
+                </div>
+            </div>
+
+            <!-- VIEW: BILLING -->
+            <div id="view-billing" class="view-section max-w-[1600px] mx-auto space-y-6">
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">Billing & Usage</h2>
+                    <p class="text-slate-500 text-sm mt-1">Current cycle: March 1 - March 31</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="md:col-span-2 rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6">
+                        <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-4">Current Usage</h3>
+                        <div class="flex items-end mb-6">
+                            <span class="text-4xl font-bold text-slate-900 dark:text-white">$142.50</span>
+                            <span class="text-sm text-slate-500 ml-2 mb-1">/ $500 budget limit</span>
+                        </div>
+                        <div class="w-full bg-light-bg dark:bg-dark-bg rounded-full h-2.5 mb-2">
+                            <div class="bg-brand-orange h-2.5 rounded-full" style="width: 28%"></div>
+                        </div>
+                        <p class="text-xs text-slate-500 text-right mb-6">28% of budget used</p>
+                        
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center pb-4 border-b border-light-border dark:border-dark-border">
+                                <div><p class="font-semibold text-sm text-slate-900 dark:text-white">A100 Compute Hours</p><p class="text-xs text-slate-500">120 hours @ $1.10/hr</p></div>
+                                <span class="font-bold text-sm text-slate-900 dark:text-white">$132.00</span>
+                            </div>
+                            <div class="flex justify-between items-center pb-4 border-b border-light-border dark:border-dark-border">
+                                <div><p class="font-semibold text-sm text-slate-900 dark:text-white">Storage (Object & Models)</p><p class="text-xs text-slate-500">350 GB @ $0.03/GB</p></div>
+                                <span class="font-bold text-sm text-slate-900 dark:text-white">$10.50</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="rounded-2xl border border-light-border dark:border-dark-border bg-gradient-to-br from-brand-mint/10 to-transparent p-6 flex flex-col">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-10 h-10 rounded-xl bg-brand-mint flex items-center justify-center text-white"><i data-lucide="zap" class="w-5 h-5"></i></div>
+                        </div>
+                        <h3 class="font-bold text-xl text-slate-900 dark:text-white mb-2">Pro Plan</h3>
+                        <p class="text-sm text-slate-500 mb-6">You are currently on the Pro tier, billed monthly.</p>
+                        <ul class="text-sm text-slate-700 dark:text-slate-300 space-y-3 mb-8 flex-1">
+                            <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 text-brand-mint mr-2"></i> Priority Queue Access</li>
+                            <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 text-brand-mint mr-2"></i> Multi-node Training</li>
+                            <li class="flex items-center"><i data-lucide="check" class="w-4 h-4 text-brand-mint mr-2"></i> 24/7 Support</li>
+                        </ul>
+                        <button class="w-full py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg font-semibold text-sm hover:bg-light-hover dark:hover:bg-dark-hover transition-colors">Manage Plan</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: DOCS -->
+            <div id="view-docs" class="view-section max-w-[1600px] mx-auto space-y-6">
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">Documentation</h2>
+                    <p class="text-slate-500 text-sm mt-1">Learn how to scale your Reinforcement Learning workloads.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 space-y-2">
+                        <!-- Accordion 1 -->
+                        <div class="docs-group rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-hidden">
+                            <button class="w-full px-4 py-3 flex justify-between items-center text-left font-semibold text-sm text-slate-900 dark:text-white hover:bg-light-hover dark:hover:bg-dark-hover transition-colors" onclick="toggleAccordion(this)">
+                                Getting Started <i data-lucide="chevron-down" class="w-4 h-4 docs-chevron transition-transform"></i>
+                            </button>
+                            <div class="docs-group-content bg-light-bg dark:bg-dark-bg">
+                                <ul class="py-2 text-sm text-slate-500">
+                                    <li class="px-4 py-1.5 hover:text-brand-mint cursor-pointer">Platform Overview</li>
+                                    <li class="px-4 py-1.5 hover:text-brand-mint cursor-pointer">Install CLI</li>
+                                    <li class="px-4 py-1.5 hover:text-brand-mint cursor-pointer">Your First Training Run</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <!-- Accordion 2 -->
+                        <div class="docs-group rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-hidden">
+                            <button class="w-full px-4 py-3 flex justify-between items-center text-left font-semibold text-sm text-slate-900 dark:text-white hover:bg-light-hover dark:hover:bg-dark-hover transition-colors" onclick="toggleAccordion(this)">
+                                APIs & SDKs <i data-lucide="chevron-down" class="w-4 h-4 docs-chevron transition-transform"></i>
+                            </button>
+                            <div class="docs-group-content bg-light-bg dark:bg-dark-bg">
+                                <ul class="py-2 text-sm text-slate-500">
+                                    <li class="px-4 py-1.5 hover:text-brand-mint cursor-pointer">Python SDK</li>
+                                    <li class="px-4 py-1.5 hover:text-brand-mint cursor-pointer">REST API Reference</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="lg:col-span-2 rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-6 md:p-8">
+                        <div class="prose prose-slate dark:prose-invert max-w-none">
+                            <h3 class="text-xl font-bold mb-4">Your First Training Run</h3>
+                            <p class="text-sm text-slate-500 mb-4">Use the ThinkRL CLI to kick off a distributed Ray Tune job.</p>
+                            <div class="bg-light-bg dark:bg-[#0A0F15] rounded-lg p-4 border border-light-border dark:border-dark-border font-mono text-sm mb-4 relative group">
+                                <span class="text-brand-mint">$</span> thinkrl run --script train.py --gpus 4 --env CartPole-v1
+                                <button class="absolute top-2 right-2 p-1.5 rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border opacity-0 group-hover:opacity-100 transition-opacity" onclick="showToast('Copied to clipboard!', 'success')">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <p class="text-sm text-slate-500">This will package your local directory, provision 4 GPUs, and begin streaming logs to your dashboard.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: SETTINGS -->
+            <div id="view-settings" class="view-section max-w-[1600px] mx-auto space-y-6">
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">Settings</h2>
+                    <p class="text-slate-500 text-sm mt-1">Manage your account and API keys.</p>
+                </div>
+                
+                <div class="max-w-2xl rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface overflow-hidden">
+                    <div class="p-6 border-b border-light-border dark:border-dark-border">
+                        <h3 class="font-bold text-lg text-slate-900 dark:text-white mb-4">Profile</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">Email Address</label>
+                                <input type="email" value="demo@thinkrl.ai" disabled class="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-4 py-2 text-sm text-slate-500 cursor-not-allowed">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 mb-1">Display Name</label>
+                                <input type="text" value="Demo User" class="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-4 py-2 text-sm text-slate-900 dark:text-white focus:border-brand-mint outline-none transition-colors">
+                            </div>
+                            <button class="px-4 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg font-semibold text-sm hover:bg-light-hover dark:hover:bg-dark-hover transition-colors" onclick="showToast('Profile updated', 'success')">Save Changes</button>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-lg text-slate-900 dark:text-white">API Keys</h3>
+                            <button class="text-xs font-semibold text-brand-mint hover:text-brand-mintDark transition-colors" onclick="showToast('Generated new key', 'success')">+ Generate New</button>
+                        </div>
+                        <div class="flex items-center justify-between p-3 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg">
+                            <div>
+                                <p class="text-sm font-semibold text-slate-900 dark:text-white">Default Key</p>
+                                <p class="text-xs text-slate-500 font-mono">tk_live_8f92...3b1c</p>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="p-1.5 text-slate-400 hover:text-brand-mint transition-colors" onclick="showToast('Key copied', 'info')"><i data-lucide="copy" class="w-4 h-4"></i></button>
+                                <button class="p-1.5 text-slate-400 hover:text-red-500 transition-colors" onclick="showToast('Cannot delete default key', 'error')"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- END MAIN SCROLL AREA -->
+    </main>
+
+    <!-- MODALS CONTAINER -->
+    <div id="modals">
+        <!-- Create Job Modal -->
+        <div id="create-job-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div class="modal-content w-full max-w-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl shadow-2xl overflow-hidden">
+                <div class="flex justify-between items-center p-5 border-b border-light-border dark:border-dark-border">
+                    <h3 class="font-bold text-lg text-slate-900 dark:text-white flex items-center"><i data-lucide="play" class="w-5 h-5 mr-2 text-brand-mint"></i> New Training Job</h3>
+                    <button onclick="closeModal('create-job-modal')" class="text-slate-400 hover:text-slate-900 dark:hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="p-5 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Job Name</label>
+                        <input type="text" placeholder="e.g., PPO-Run-1" class="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-brand-mint outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1">Algorithm</label>
+                            <select class="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-brand-mint outline-none">
+                                <option>PPO</option><option>SAC</option><option>DQN</option><option>Custom</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 mb-1">Hardware</label>
+                            <select class="w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-brand-mint outline-none">
+                                <option>1x A100 (80GB)</option><option>4x A100</option><option>8x H100</option><option>1x V100</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">Entry Script</label>
+                        <div class="flex items-center w-full bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg px-3 py-2 border-dashed border-2 cursor-pointer hover:border-brand-mint transition-colors">
+                            <i data-lucide="file-code" class="w-4 h-4 text-slate-400 mr-2"></i>
+                            <span class="text-sm text-slate-500">Upload train.py</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-5 bg-light-bg/50 dark:bg-dark-bg/50 border-t border-light-border dark:border-dark-border flex justify-end space-x-3">
+                    <button onclick="closeModal('create-job-modal')" class="px-4 py-2 text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors">Cancel</button>
+                    <button onclick="submitJob()" class="px-4 py-2 bg-brand-mint hover:bg-brand-mintDark text-white dark:text-dark-bg text-sm font-bold rounded-lg transition-transform active:scale-95 shadow-[0_0_15px_rgba(0,210,159,0.3)]">Launch Job</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upgrade Modal -->
+        <div id="upgrade-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <div class="modal-content w-full max-w-sm bg-light-surface dark:bg-dark-surface border border-brand-mint/30 rounded-2xl shadow-2xl overflow-hidden relative">
+                <div class="absolute -top-20 -right-20 w-40 h-40 bg-brand-mint/20 rounded-full blur-3xl"></div>
+                <div class="p-6 text-center relative z-10">
+                    <div class="w-16 h-16 bg-brand-mint/10 text-brand-mint rounded-full flex items-center justify-center mx-auto mb-4 border border-brand-mint/20">
+                        <i data-lucide="zap" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="font-bold text-xl text-slate-900 dark:text-white mb-2">Upgrade to Pro</h3>
+                    <p class="text-sm text-slate-500 mb-6">You're already on the Pro plan! Enjoy unlimited scale.</p>
+                    <button onclick="closeModal('upgrade-modal')" class="w-full px-4 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg font-semibold text-sm hover:bg-light-hover dark:hover:bg-dark-hover transition-colors">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Modal -->
+        <div id="upload-modal" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+             <div class="modal-content w-full max-w-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-2xl shadow-2xl overflow-hidden">
+                <div class="flex justify-between items-center p-5 border-b border-light-border dark:border-dark-border">
+                    <h3 class="font-bold text-lg text-slate-900 dark:text-white flex items-center">Upload Dataset</h3>
+                    <button onclick="closeModal('upload-modal')" class="text-slate-400 hover:text-slate-900 dark:hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="p-8 text-center border-b border-light-border dark:border-dark-border">
+                    <div class="w-full py-10 border-2 border-dashed border-light-border dark:border-dark-border rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-brand-blue transition-colors group">
+                        <i data-lucide="upload-cloud" class="w-8 h-8 text-slate-400 group-hover:text-brand-blue mb-2 transition-colors"></i>
+                        <p class="text-sm font-semibold text-slate-900 dark:text-white">Click to upload or drag and drop</p>
+                        <p class="text-xs text-slate-500 mt-1">HDF5, Zarr, or ZIP (Max 10GB)</p>
+                    </div>
+                </div>
+                <div class="p-5 flex justify-end">
+                    <button onclick="closeModal('upload-modal')" class="px-4 py-2 text-sm font-semibold text-slate-500">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"></div>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Theme Toggling
+        const toggleTheme = () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            
+            // Update icons
+            const desktopIcon = document.querySelector('.theme-icon-desktop');
+            const mobileIcon = document.querySelector('.theme-icon-mobile');
+            const iconName = isDark ? 'sun' : 'moon';
+            
+            if(desktopIcon) desktopIcon.setAttribute('data-lucide', iconName);
+            if(mobileIcon) mobileIcon.setAttribute('data-lucide', iconName);
+            lucide.createIcons();
+            
+            // Update chart colors if it exists
+            if(window.resourceChart) {
+                window.resourceChart.options.scales.x.grid.color = isDark ? '#1E2633' : '#E2E8F0';
+                window.resourceChart.options.scales.y.grid.color = isDark ? '#1E2633' : '#E2E8F0';
+                window.resourceChart.update();
+            }
+        };
+
+        // Mobile Menu
+        const toggleMobileMenu = () => {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.add('opacity-100'), 10);
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.remove('opacity-100');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        };
+
+        // View Switching
+        const switchView = (targetId) => {
+            // Update buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if(btn.dataset.target) {
+                    btn.classList.remove('active', 'bg-brand-mintGhost', 'text-brand-mint', 'border-brand-mint/20');
+                    btn.classList.add('text-slate-600', 'dark:text-slate-400');
+                }
+            });
+            
+            const activeBtns = document.querySelectorAll(`[data-target="${targetId}"]`);
+            activeBtns.forEach(btn => {
+                btn.classList.add('active', 'bg-brand-mintGhost', 'text-brand-mint', 'border-brand-mint/20');
+                btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+            });
+
+            // Update views
+            document.querySelectorAll('.view-section').forEach(view => {
+                view.classList.remove('active');
+            });
+            
+            const targetView = document.getElementById(`view-${targetId}`);
+            if(targetView) {
+                targetView.classList.add('active');
+            }
+
+            // Close mobile menu if open
+            if(window.innerWidth < 768) {
+                const sidebar = document.getElementById('sidebar');
+                if (!sidebar.classList.contains('-translate-x-full')) {
+                    toggleMobileMenu();
+                }
+            }
+            
+            // Scroll to top
+            document.getElementById('main-scroll-area').scrollTop = 0;
+        };
+
+        // Modal Logic
+        const openModal = (modalId) => {
+            document.getElementById(modalId).classList.add('active');
+        };
+        const closeModal = (modalId) => {
+            document.getElementById(modalId).classList.remove('active');
+        };
+
+        // Action specific logic
+        const submitJob = () => {
+            closeModal('create-job-modal');
+            showToast('Job queued successfully. Provisioning resources...', 'success');
+            setTimeout(() => switchView('jobs'), 500);
+        };
+
+        // Accordion Logic
+        const toggleAccordion = (btn) => {
+            const group = btn.closest('.docs-group');
+            group.classList.toggle('open');
+        };
+
+        // Toast System
+        const showToast = (message, type = 'info') => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast-message';
+            
+            let icon = 'info';
+            let colorClass = 'text-brand-blue';
+            if(type === 'success') { icon = 'check-circle'; colorClass = 'text-brand-mint'; }
+            if(type === 'error') { icon = 'alert-circle'; colorClass = 'text-red-500'; }
+
+            toast.innerHTML = `
+                <i data-lucide="${icon}" class="w-5 h-5 ${colorClass}"></i>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+            
+            // Animate in
+            setTimeout(() => toast.classList.add('show'), 10);
+            
+            // Remove after delay
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        };
+
+        // Chart.js Setup
+        document.addEventListener('DOMContentLoaded', () => {
+            const ctx = document.getElementById('resourceChart');
+            if(ctx) {
+                const isDark = document.documentElement.classList.contains('dark');
+                const gridColor = isDark ? '#1E2633' : '#E2E8F0';
+                
+                window.resourceChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['10:00', '10:05', '10:10', '10:15', '10:20', '10:25', '10:30', '10:35'],
+                        datasets: [
+                            {
+                                label: 'GPU',
+                                data: [65, 78, 82, 80, 85, 76, 76, 76],
+                                borderColor: '#00D29F',
+                                backgroundColor: 'rgba(0, 210, 159, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.4,
+                                fill: true,
+                                pointRadius: 0
+                            },
+                            {
+                                label: 'CPU',
+                                data: [45, 50, 55, 52, 58, 54, 55, 55],
+                                borderColor: '#9D4EDD',
+                                borderWidth: 2,
+                                tension: 0.4,
+                                pointRadius: 0
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                mode: 'index',
+                                intersect: false,
+                                backgroundColor: isDark ? '#11161E' : '#FFFFFF',
+                                titleColor: isDark ? '#FFFFFF' : '#0f172a',
+                                bodyColor: isDark ? '#94a3b8' : '#64748b',
+                                borderColor: isDark ? '#1E2633' : '#E2E8F0',
+                                borderWidth: 1
+                            }
+                        },
+                        scales: {
+                            x: { grid: { color: gridColor, drawBorder: false } },
+                            y: { grid: { color: gridColor, drawBorder: false }, min: 0, max: 100 }
+                        },
+                        interaction: { mode: 'nearest', axis: 'x', intersect: false }
+                    }
+                });
+            }
+        });
+
+        // Chart Update dummy function
+        const updateChart = (timeframe) => {
+            // Visual button state update
+            const buttons = document.querySelectorAll('.filter-btn');
+            buttons.forEach(b => {
+                b.classList.remove('bg-brand-mint', 'text-white', 'dark:text-dark-bg', 'shadow-sm');
+                b.classList.add('text-slate-500');
+            });
+            const activeBtn = document.querySelector(`.filter-btn[data-time="${timeframe}"]`);
+            if(activeBtn) {
+                activeBtn.classList.add('bg-brand-mint', 'text-white', 'dark:text-dark-bg', 'shadow-sm');
+                activeBtn.classList.remove('text-slate-500');
+            }
+
+            // Simulate data change
+            if(window.resourceChart) {
+                const newData = Array.from({length: 8}, () => Math.floor(Math.random() * 40) + 40);
+                window.resourceChart.data.datasets[0].data = newData;
+                window.resourceChart.update();
+            }
+        };
+    </script>
+</body>
+</html>
